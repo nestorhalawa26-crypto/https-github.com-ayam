@@ -1,0 +1,148 @@
+Ganti struktur setiap box menjadi:
+
+```html
+<div class="note-box">
+    <div class="content" contenteditable="true">
+        Tulis catatan...
+    </div>
+
+    <div class="actions">
+        <button class="copy-btn" onclick="copyBox(this)">COPY</button>
+        <button class="delete-btn" onclick="deleteBox(this)">HAPUS</button>
+    </div>
+</div>
+```
+
+Tambahkan CSS:
+
+```css
+.note-box{
+    background:#050505;
+    border-radius:15px;
+    padding:15px;
+    min-height:140px;
+    position:relative;
+}
+
+.content{
+    min-height:100px;
+    outline:none;
+    white-space:pre-wrap;
+    line-height:1.6;
+}
+
+.actions{
+    display:flex;
+    gap:8px;
+    justify-content:flex-end;
+    margin-top:10px;
+}
+
+.delete-btn{
+    border:none;
+    background:#dc2626;
+    color:#fff;
+    padding:6px 12px;
+    border-radius:8px;
+    cursor:pointer;
+}
+```
+
+Ganti seluruh JavaScript dengan:
+
+```javascript
+const STORAGE_KEY = "roy_notepad";
+
+function saveNotes(){
+    const notes = [];
+
+    document.querySelectorAll(".content").forEach(content=>{
+        notes.push(content.innerText);
+    });
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+}
+
+function createBox(text="Tulis catatan..."){
+    const box = document.createElement("div");
+    box.className = "note-box";
+
+    box.innerHTML = `
+        <div class="content" contenteditable="true"></div>
+
+        <div class="actions">
+            <button class="copy-btn" onclick="copyBox(this)">COPY</button>
+            <button class="delete-btn" onclick="deleteBox(this)">HAPUS</button>
+        </div>
+    `;
+
+    box.querySelector(".content").innerText = text;
+
+    box.querySelector(".content").addEventListener("input", saveNotes);
+
+    return box;
+}
+
+function addBox(){
+    const box = createBox("");
+
+    document.getElementById("container").appendChild(box);
+
+    box.querySelector(".content").focus();
+
+    saveNotes();
+}
+
+function deleteBox(btn){
+    if(!confirm("Hapus catatan ini?")) return;
+
+    btn.closest(".note-box").remove();
+
+    saveNotes();
+}
+
+async function copyBox(btn){
+    const text =
+        btn.closest(".note-box")
+           .querySelector(".content")
+           .innerText
+           .trim();
+
+    await navigator.clipboard.writeText(text);
+
+    const oldText = btn.textContent;
+
+    btn.textContent = "✔ Copied";
+
+    setTimeout(()=>{
+        btn.textContent = oldText;
+    },1500);
+}
+
+function loadNotes(){
+    const container = document.getElementById("container");
+
+    const notes =
+        JSON.parse(
+            localStorage.getItem(STORAGE_KEY) || "[]"
+        );
+
+    container.innerHTML = "";
+
+    if(notes.length){
+        notes.forEach(text=>{
+            container.appendChild(createBox(text));
+        });
+    }else{
+        container.appendChild(
+            createBox("Catatan pertama")
+        );
+
+        container.appendChild(
+            createBox("Catatan kedua")
+        );
+    }
+}
+
+loadNotes();
+```
